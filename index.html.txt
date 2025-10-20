@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VQuiz</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- LOGIN STAGE -->
+  <div class="container" id="login-container">
+    <h1>VQuiz</h1>
+    
+    <form id="login-form">
+      <label for="student-id">Student ID:</label>
+      <input type="text" id="student-id" placeholder="Enter your ID" required />
+
+      <label for="password">Password:</label>
+      <input type="password" id="password" placeholder="Enter your password" required />
+
+      <label id="captcha-label">Captcha:</label>
+      <input type="text" id="captcha-input" placeholder="Solve captcha" required />
+
+      <button type="submit">Login</button>
+      <div id="login-error" style="color:red; margin-top:10px;"></div>
+    </form>
+  </div>
+
+  <!-- QUIZ STAGE -->
+  <div class="container" id="quiz-container" style="display:none;">
+    <h1>VQuiz</h1>
+    
+    <!-- Number of students taking the quiz -->
+    <div id="students-count">👥 0 students are taking the quiz right now</div>
+
+    <div id="timer"></div>
+    <div id="question-container"></div>
+    <div id="options-container"></div>
+    <button id="next-btn">Next</button>
+    <div id="result-container"></div>
+    <div id="analytics-container"></div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

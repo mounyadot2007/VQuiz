@@ -1,0 +1,182 @@
+// ======== Stage 1: Login + Captcha + Students =====
+const students = [
+  { id: "S101", password: "pass123" },
+  { id: "S102", password: "quiz456" }
+];
+
+// Generate simple captcha
+function generateCaptcha() {
+  const a = Math.floor(Math.random()*10);
+  const b = Math.floor(Math.random()*10);
+  return { question: `${a} + ${b}`, answer: (a+b).toString() };
+}
+let currentCaptcha = generateCaptcha();
+document.getElementById("captcha-label").innerText = `Captcha: ${currentCaptcha.question}`;
+
+// Login handler
+document.getElementById("login-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  const studentId = document.getElementById("student-id").value;
+  const password = document.getElementById("password").value;
+  const captchaInput = document.getElementById("captcha-input").value;
+
+  const student = students.find(s => s.id === studentId && s.password === password);
+  if(!student){
+    document.getElementById("login-error").innerText = "Invalid ID or password!";
+    return;
+  }
+  if(captchaInput !== currentCaptcha.answer){
+    document.getElementById("login-error").innerText = "Captcha is incorrect!";
+    currentCaptcha = generateCaptcha();
+    document.getElementById("captcha-label").innerText = `Captcha: ${currentCaptcha.question}`;
+    return;
+  }
+
+  alert(`Login successful! Welcome ${student.id}`);
+  document.getElementById("login-container").style.display = "none";
+  document.getElementById("quiz-container").style.display = "block";
+
+  // Simulate number of students
+  const studentsCount = Math.floor(Math.random()*20)+5;
+  document.getElementById("students-count").innerText = `👥 ${studentsCount} students are taking the quiz right now`;
+
+  // Start Quiz Stage 2
+  loadQuestion();
+});
+
+// ======== Stage 2: Quiz Questions =====
+const quizData = [
+  { question: "Capital of India?", type: "single", options: ["Delhi","Mumbai","Kolkata"], answer: "Delhi" },
+  { question: "Select JavaScript frameworks", type: "multi", options: ["React","Python","Angular","C++"], answer: ["React","Angular"] },
+  { question: "2 + 3 = ?", type: "integer", answer: 5 },
+  { question: "Your favorite color?", type: "text", answer: "any" }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let questionTimes = [];
+
+const questionContainer = document.getElementById("question-container");
+const optionsContainer = document.getElementById("options-container");
+const nextBtn = document.getElementById("next-btn");
+const resultContainer = document.getElementById("result-container");
+const analyticsContainer = document.getElementById("analytics-container");
+const timerDisplay = document.getElementById("timer");
+
+let questionStartTime;
+let perQuestionTimer;
+const QUESTION_TIME_LIMIT = 30; // seconds
+
+function loadQuestion(){
+  if(currentQuestion >= quizData.length){ showResult(); return; }
+
+  const q = quizData[currentQuestion];
+  questionContainer.innerText = q.question;
+  optionsContainer.innerHTML = "";
+  questionStartTime = new Date().getTime();
+
+  // Timer
+  let timeLeft = QUESTION_TIME_LIMIT;
+  timerDisplay.innerText = `Time left: ${timeLeft}s`;
+  perQuestionTimer = setInterval(()=>{
+    timeLeft--;
+    timerDisplay.innerText = `Time left: ${timeLeft}s`;
+    if(timeLeft<=0){
+      clearInterval(perQuestionTimer);
+      recordAnswer(null);
+    }
+  },1000);
+
+  // Question type rendering
+  if(q.type === "single"){
+    q.options.forEach(opt=>{
+      const btn = document.createElement("button");
+      btn.innerText = opt;
+      btn.addEventListener("click",()=>recordAnswer(opt));
+      optionsContainer.appendChild(btn);
+    });
+  } else if(q.type === "multi"){
+    q.options.forEach(opt=>{
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = opt;
+      checkbox.id = opt;
+      const label = document.createElement("label");
+      label.innerText = opt;
+      label.htmlFor = opt;
+      optionsContainer.appendChild(checkbox);
+      optionsContainer.appendChild(label);
+      optionsContainer.appendChild(document.createElement("br"));
+    });
+    const submitBtn = document.createElement("button");
+    submitBtn.innerText = "Submit";
+    submitBtn.addEventListener("click",()=>{
+      const selected = Array.from(optionsContainer.querySelectorAll("input[type=checkbox]:checked")).map(cb=>cb.value);
+      recordAnswer(selected);
+    });
+    optionsContainer.appendChild(submitBtn);
+  } else if(q.type==="integer" || q.type==="text"){
+    const input = document.createElement("input");
+    input.type = q.type==="integer"?"number":"text";
+    input.id="answer-input";
+    optionsContainer.appendChild(input);
+    const submitBtn = document.createElement("button");
+    submitBtn.innerText = "Submit";
+    submitBtn.addEventListener("click", ()=>{
+      const val = q.type==="integer"?parseInt(input.value):input.value;
+      recordAnswer(val);
+    });
+    optionsContainer.appendChild(submitBtn);
+  }
+
+  nextBtn.style.display="none"; // hide next
+}
+
+// Record answer
+function recordAnswer(ans){
+  clearInterval(perQuestionTimer);
+  const q = quizData[currentQuestion];
+  const timeTaken = Math.round((new Date().getTime() - questionStartTime)/1000);
+  questionTimes.push(timeTaken);
+
+  if(q.type==="multi"){
+    if(JSON.stringify(ans.sort()) === JSON.stringify(q.answer.sort())) score++;
+  } else if(q.type==="integer" || q.type==="single"){
+    if(ans === q.answer) score++;
+  } else if(q.type==="text"){
+    if(ans.trim()!=="") score++;
+  }
+
+  nextBtn.style.display="block";
+}
+
+// Next question
+nextBtn.addEventListener("click", ()=>{
+  currentQuestion++;
+  loadQuestion();
+});
+
+// Show result
+function showResult(){
+  questionContainer.style.display="none";
+  optionsContainer.style.display="none";
+  nextBtn.style.display="none";
+  timerDisplay.style.display="none";
+  analyticsContainer.style.display="block";
+
+  resultContainer.innerText = `Your Score: ${score} / ${quizData.length}`;
+
+  let analyticsHTML = "<h3>Time per Question (sec):</h3><ul>";
+  questionTimes.forEach((t,i)=>{ analyticsHTML += `<li>Q${i+1}: ${t}s</li>` });
+  analyticsHTML += "</ul>";
+  analyticsContainer.innerHTML = analyticsHTML;
+}
+
+// ======== Stage 3: Detect Tab Switch =====
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden && document.getElementById("quiz-container").style.display === "block"){
+    clearInterval(perQuestionTimer);
+    alert("You left the quiz tab! Quiz ended.");
+    showResult();
+  }
+});
